@@ -1,4 +1,4 @@
-/** WI Chat Binder 2.0 — pure state helpers (Karl / Klaus). */
+/** WI Chat Binder 2.1 — pure state helpers (Karl / Klaus). */
 export const LORE_SOURCES = ['globalLore', 'characterLore', 'chatLore', 'personaLore'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o ?? {}, k);
 
@@ -39,12 +39,17 @@ export function setEnabled(profile, world, uid, enabled) {
     profile.states[entryKey(world, uid)] = Boolean(enabled);
 }
 
-export function applyToLoadedEntries(profile, payload) {
+export function isManaged(entry, world, excludedPrefixes = ['TavernDB-ACU-']) {
+    const name = String(entry?.comment || entry?.title || '');
+    return !excludedPrefixes.some(prefix => prefix && (name.startsWith(prefix) || String(world).startsWith(prefix)));
+}
+
+export function applyToLoadedEntries(profile, payload, shouldManage = () => true) {
     let changed = false;
     for (const source of LORE_SOURCES) {
         if (!Array.isArray(payload?.[source])) continue;
         for (const entry of payload[source]) {
-            if (typeof entry?.world !== 'string' || entry.uid == null) continue;
+            if (typeof entry?.world !== 'string' || entry.uid == null || !shouldManage(entry, entry.world)) continue;
             if (captureDefault(profile, entry.world, entry.uid, entry.disable)) changed = true;
             // Only mutate the transient scanner entry, never the source world book.
             entry.disable = !enabledFor(profile, entry.world, entry.uid, entry.disable);

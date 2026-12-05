@@ -18,3 +18,9 @@
 #wi-chat-binder-panel .wcb-entry-name { flex:1; min-width:0; overflow-wrap:anywhere; }
 #wi-chat-binder-panel .wcb-entry-keys { font-size:11px; opacity:.55; max-width:30%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #wi-chat-binder-panel .wcb-empty { padding:18px 6px; text-align:center; opacity:.65; }
+#wi-chat-binder-panel .wcb-entry-button { display:flex; width:100%; border:0; text-align:left; background:transparent; min-height:36px; }
+#wi-chat-binder-panel .wcb-entry-button[aria-pressed="true"] .wcb-switch-icon { color:var(--SmartThemeQuoteColor,#8bc99b); }
+#wi-chat-binder-panel .wcb-switch-icon { flex:0 0 20px; font-size:18px; }
+#wi-chat-binder-panel details { margin:8px 0; }
+#wi-chat-binder-panel summary { cursor:pointer; padding:6px 0; }
+#wi-chat-binder-panel textarea { width:100%; box-sizing:border-box; }
