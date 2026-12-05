@@ -223,13 +223,71 @@
     let panelElement = null;
     let cachedBooks = null;
 
-    /** 加载所有世界书及其条目 */
-    async function loadAllBooks() {
+    /**
+     * 获取当前活跃的世界书名称（仅当前角色卡/聊天相关的）
+     * 而非加载所有世界书，避免角色卡多时卡顿
+     */
+    function getActiveBookNames() {
         const ctx = SillyTavern.getContext();
-        const names = ctx.getWorldInfoNames?.() || [];
+        const activeNames = new Set();
+
+        // 1. 角色卡绑定的世界书
+        if (ctx.characterId !== undefined && ctx.characters?.[ctx.characterId]) {
+            const charData = ctx.characters[ctx.characterId];
+            // v2 卡片格式
+            const charWorld = charData.data?.extensions?.world;
+            if (charWorld) activeNames.add(charWorld);
+            // 旧格式兼容
+            if (charData.world) activeNames.add(charData.world);
+        }
+
+        // 2. 群组角色卡的世界书
+        if (ctx.groupId && ctx.groups) {
+            const group = ctx.groups.find(g => g.id === ctx.groupId);
+            if (group?.members) {
+                for (const memberId of group.members) {
+                    const member = ctx.characters?.find?.(c => c.avatar === memberId)
+                        || (Array.isArray(ctx.characters) ? null : undefined);
+                    if (member?.data?.extensions?.world) {
+                        activeNames.add(member.data.extensions.world);
+                    }
+                }
+            }
+        }
+
+        // 3. 聊天元数据中绑定的世界书
+        if (ctx.chatMetadata?.world_info) {
+            activeNames.add(ctx.chatMetadata.world_info);
+        }
+
+        // 4. 全局选中的世界书（如果 API 暴露了的话）
+        if (ctx.selected_world_info) {
+            const selected = Array.isArray(ctx.selected_world_info)
+                ? ctx.selected_world_info
+                : [ctx.selected_world_info];
+            selected.forEach(n => { if (n) activeNames.add(n); });
+        }
+
+        // 5. 已有绑定中引用的世界书（确保旧绑定仍然可见）
+        const settings = getSettings();
+        for (const bindings of Object.values(settings.bindings)) {
+            for (const b of bindings) {
+                activeNames.add(b.bookName);
+            }
+        }
+
+        return activeNames;
+    }
+
+    /** 仅加载当前活跃的世界书及其条目 */
+    async function loadActiveBooks() {
+        const ctx = SillyTavern.getContext();
+        const activeNames = getActiveBookNames();
         const books = [];
 
-        for (const name of names) {
+        console.log(`[WI-Chat-Binder] 加载活跃世界书: ${[...activeNames].join(', ') || '(无)'}`);
+
+        for (const name of activeNames) {
             try {
                 const data = await ctx.loadWorldInfo(name);
                 if (!data?.entries) continue;
@@ -305,7 +363,7 @@
             container.innerHTML = html;
             bindPanelEvents(container);
             // 异步加载后再渲染
-            await loadAllBooks();
+            await loadActiveBooks();
             await renderPanel();
             return;
         }
